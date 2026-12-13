@@ -14,11 +14,14 @@ COPR [`maciej-lech/atomicos`](https://copr.fedorainfracloud.org/coprs/maciej-lec
 
 ## niri
 
-Fedora dist-git `rpms/niri` f45 (`148e36c`) plus one patch from the `proto/pause-drm-on-exit-v26.04` branch: pause
-the DRM devices before exit, so outputs stay lit for the next compositor at the greeter to session handoff (niri
-discussion [#4763](https://github.com/niri-wm/niri/discussions/4763)). Regenerate the patch with
-`git format-patch --no-signature v26.04..<branch>` and drop the email from the `From:` line. `rpkg.conf` fetches the
-tarballs in `sources` from Fedora's lookaside cache.
+Fedora dist-git `rpms/niri` f45 (commit in `%global fedora_commit`) plus one patch from the
+`proto/pause-drm-on-exit-v26.04` branch: pause the DRM devices before exit, so outputs stay lit for the next
+compositor at the greeter to session handoff (niri discussion [#4763](https://github.com/niri-wm/niri/discussions/4763)).
+Regenerate the patch with `git format-patch --no-signature v26.04..<branch>` and drop the email from the `From:` line.
+`rpkg.conf` fetches the tarballs in `sources` from Fedora's lookaside cache.
+
+When Fedora's f45 branch moves, Renovate opens a PR (label `fedora-rebase`) bumping `fedora_commit`. On that branch,
+copy Fedora's new files, re-add the local changes, set `Release:` to Fedora's release plus `.1.atomicos`, then merge.
 
 ## zeron
 

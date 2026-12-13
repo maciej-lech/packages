@@ -32,6 +32,16 @@
     },
     {
       customType: 'regex',
+      description: 'Match the Fedora dist-git commit a rebuilt Fedora package is based on (ublue-os/packages style)',
+      managerFilePatterns: [
+        '/^[^/.][^/]*/[^/]+/[^/]+\\.spec$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) currentValue=(?<currentValue>\\S+)\\s+%global \\S+ (?<currentDigest>[a-f0-9]{40})',
+      ],
+    },
+    {
+      customType: 'regex',
       description: 'Match tool versions passed to actions in workflows',
       managerFilePatterns: [
         '/^\\.github/workflows/.*\\.ya?ml$/',
@@ -43,6 +53,14 @@
   ],
 
   "packageRules": [
+    {
+      "description": "Fedora dist-git moved: rebase the spec by hand on the Renovate branch, never automerge",
+      "matchDatasources": ["git-refs"],
+      "matchPackageNames": ["https://src.fedoraproject.org/rpms/**"],
+      "automerge": false,
+      "labels": ["renovate", "fedora-rebase"],
+      "commitMessageTopic": "Fedora dist-git {{depName}}",
+    },
     {
       "automerge": true,
       "matchUpdateTypes": ["pin", "pinDigest"]

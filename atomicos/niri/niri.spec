@@ -1,5 +1,9 @@
 %bcond check 1
 
+# atomicos: Fedora dist-git commit this spec is based on; Renovate opens a PR when Fedora's branch moves
+# renovate: datasource=git-refs depName=https://src.fedoraproject.org/rpms/niri.git currentValue=f45
+%global fedora_commit 148e36c461e7f3d5d7e9881aa6b7083dc9349872
+
 Name:           niri
 Version:        26.04
 # atomicos: Fedora's release plus a local suffix, so it sorts above Fedora's build of the same version
