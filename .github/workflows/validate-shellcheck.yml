@@ -1,0 +1,36 @@
+---
+name: Validate Shell Scripts
+
+on:
+  pull_request:
+    paths:
+      - "**/*.sh"
+      - "builder/mock-wrapper"
+      - ".github/workflows/validate-shellcheck.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install ShellCheck
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      # Package scripts (e.g. vendor.sh) are copies of Fedora dist-git files, kept as is
+      - name: Validate Shell Scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t sources < <(git ls-files builder/mock-wrapper)
+          shellcheck -x "${sources[@]}"
+          echo "All ${#sources[@]} shell scripts passed validation"

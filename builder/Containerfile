@@ -1,0 +1,7 @@
+FROM quay.io/fedora/fedora:45@sha256:9e74c1bcea5afb52fea10ec755be5bb08454d4bcd8df496df82789d59129d725
+
+RUN dnf install -y copr-cli git mock rpkg rpmdevtools rpmlint && dnf clean all
+
+COPY mock-wrapper /usr/bin/
+
+ENTRYPOINT ["/usr/bin/mock-wrapper"]

@@ -1,0 +1,55 @@
+#!/usr/bin/bash
+# Build a spec the way COPR's rpkg method does: rpkg renders the spec and makes the SRPM, mock builds it
+# Usage: mock-wrapper SPEC [MOCK_ARGS...]
+#   MOCK_COPRS: comma-separated repo URLs added to the mock chroot (e.g. the project's own COPR)
+# Based on ublue-os/packages ublue-builder/mock-wrapper
+set -euo pipefail
+
+spec=${1:?usage: mock-wrapper SPEC [MOCK_ARGS...]}
+shift
+
+group_start() { printf '::group::=== %s ===\n' "$1"; }
+group_end() { printf '::endgroup::\n'; }
+
+outdir=$(mktemp -d)
+spec_path=$(realpath "$(dirname "$spec")")
+
+group_start "Render spec with rpkg"
+rpkg --path "$spec_path" spec --outdir "$outdir"
+rendered=$(rpmspec -P "$outdir"/*.spec)
+echo "$rendered"
+if grep -q '^ExclusiveArch:' <<<"$rendered" && ! grep -q "$(arch)" <<<"$rendered"; then
+	echo "$(arch) not in ExclusiveArch, skipping"
+	# Marker for CI to skip the artifact upload
+	echo "Arch skipped" >/tmp/sources/arch_skipped
+	exit 0
+fi
+group_end
+
+group_start "Lint spec (non-blocking)"
+rpmlint "$outdir"/*.spec || true
+group_end
+
+group_start "Fetch sources and make SRPM"
+spectool -ag "$outdir"/*.spec -C "$outdir"
+rpkg --path "$spec_path" srpm --outdir "$outdir"
+ls -lah "$outdir"
+group_end
+
+group_start "Build RPM with mock"
+repos=()
+IFS=',' read -r -a coprs <<<"${MOCK_COPRS:-}"
+for copr in "${coprs[@]}"; do
+	repos+=(-a "$copr")
+done
+rc=0
+mock --isolation=simple "${repos[@]}" "$@" "$outdir"/*.src.rpm || rc=$?
+group_end
+
+while IFS= read -r -d '' log; do
+	group_start "Build log: $log"
+	cat "$log"
+	group_end
+done < <(find /var/lib/mock/*/result -type f -name '*.log' -print0 2>/dev/null)
+
+exit "$rc"

@@ -1,0 +1,28 @@
+# atomicos
+
+Packages the [atomicos](https://github.com/maciej-lech/atomicos) image needs patched, rebuilt or repackaged, built in
+COPR [`maciej-lech/atomicos`](https://copr.fedorainfracloud.org/coprs/maciej-lech/atomicos/) (chroots
+`fedora-45-x86_64` and `fedora-rawhide-x86_64`).
+
+## Image integration
+
+- The image installs each package with `copr_install_isolated "maciej-lech/atomicos" <name>`; patched Fedora packages
+  also get `assert_from_repo "copr:copr.fedorainfracloud.org:maciej-lech:atomicos" <name>`, so a newer Fedora build
+  fails the image build instead of silently dropping the patch
+- Merge the package change here first and wait for the COPR build, then rebuild the image (Actions > Build container
+  image in atomicos, or `gh workflow run build.yml -R maciej-lech/atomicos`)
+
+## niri
+
+Fedora dist-git `rpms/niri` f45 (`148e36c`) plus one patch from the `proto/pause-drm-on-exit-v26.04` branch: pause
+the DRM devices before exit, so outputs stay lit for the next compositor at the greeter to session handoff (niri
+discussion [#4763](https://github.com/niri-wm/niri/discussions/4763)). Regenerate the patch with
+`git format-patch --no-signature v26.04..<branch>` and drop the email from the `From:` line. `rpkg.conf` fetches the
+tarballs in `sources` from Fedora's lookaside cache.
+
+## zeron
+
+[Zeron](https://github.com/zeronsh/zeron) release tarballs repackaged as is (no source build), installed to
+`/usr/lib64/zeron` with `/usr/bin/zeron`. Outside `~/.zeron/app` the app counts as unmanaged and does not update
+itself, so updates come from the package: Renovate bumps `Version:` from the GitHub releases, and the merge rebuilds it
+in COPR. `%changelog` stays empty, since Renovate only touches `Version:`.

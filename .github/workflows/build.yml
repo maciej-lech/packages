@@ -1,0 +1,133 @@
+---
+name: Build packages
+
+# Mock builds of changed specs, so a broken spec fails in the PR instead of in COPR after the merge.
+# COPR itself builds from master through its webhook. Based on ublue-os/packages build-package.yml
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: "Spec files (<project>/<name>/<name>.spec), space separated (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    name: Get changed specs
+    runs-on: ubuntu-latest
+    outputs:
+      specs: ${{ steps.specs.outputs.specs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A spec is <project>/<name>/<name>.spec; any change in its directory rebuilds it, a change to
+      # builder/ rebuilds everything
+      - name: Get specs to build
+        id: specs
+        shell: bash
+        env:
+          INPUT_SPECS: ${{ inputs.specs }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          all=$(git ls-files '*.spec' | grep -E '^[^/.][^/]*/([^/]+)/\1\.spec$' || true)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            if grep -q '^builder/' <<< "$changed"; then
+              specs=$all
+            else
+              specs=$(while IFS= read -r spec; do
+                if grep -q "^${spec%/*}/" <<< "$changed"; then echo "$spec"; fi
+              done <<< "$all")
+            fi
+          else
+            specs=${INPUT_SPECS:-$all}
+          fi
+          json=$(tr ' ' '\n' <<< "$specs" | sed '/^$/d' | jq -R . | jq -sc .)
+          echo "Specs: $json"
+          echo "specs=$json" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.spec }} (${{ matrix.chroot }})
+    needs: changed
+    if: needs.changed.outputs.specs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    # Rawhide can break for reasons outside our control
+    continue-on-error: ${{ matrix.chroot == 'fedora-rawhide' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in sync with the chroots of the COPR projects
+        chroot: ["fedora-45", "fedora-rawhide"]
+        spec: ${{ fromJSON(needs.changed.outputs.specs) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          # renovate: datasource=github-releases depName=casey/just
+          just-version: 1.59.0
+
+      - name: Build
+        id: build
+        shell: bash
+        env:
+          CHROOT: ${{ matrix.chroot }}
+          SPEC: ${{ matrix.spec }}
+        run: |
+          set -euo pipefail
+          # Dependencies from the project's own COPR, as in the COPR build
+          export MOCK_COPRS="https://download.copr.fedorainfracloud.org/results/maciej-lech/${SPEC%%/*}/${CHROOT}-x86_64/"
+          # Container storage for mock's bootstrap image, kept out of the runner's
+          mkdir -p containers
+          export CONTAINERS_DIR=./containers
+          just build "$SPEC" -r "${CHROOT}-x86_64"
+          skipped_arch=false
+          if [[ -e arch_skipped ]]; then
+            skipped_arch=true
+          fi
+          sudo chown -R "$(id -u):$(id -g)" mock
+          echo "skipped_arch=$skipped_arch" >> "$GITHUB_OUTPUT"
+          echo "package=$(basename "$SPEC" .spec)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload RPMs
+        if: steps.build.outputs.skipped_arch == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.chroot }}-${{ steps.build.outputs.package }}
+          if-no-files-found: error
+          path: mock/*/result/*.rpm
+
+  check:
+    name: Check all builds successful
+    if: always()
+    needs: [changed, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check jobs
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          echo "$JOBS" | jq -r 'to_entries[] | " - \(.key): \(.value.result)"'
+          if echo "$JOBS" | jq -e 'to_entries[] | select(.value.result != "success" and .value.result != "skipped")' > /dev/null; then
+            echo "Some jobs failed"
+            exit 1
+          fi

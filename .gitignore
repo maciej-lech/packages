@@ -1,0 +1,6 @@
+/mock/
+/containers/
+arch_skipped
+*.src.rpm
+# Sources fetched or generated next to a spec (vendor.sh, spectool)
+/*/*/*.tar.*
