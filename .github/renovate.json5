@@ -32,7 +32,7 @@
     },
     {
       customType: 'regex',
-      description: 'Match the Fedora dist-git commit a rebuilt Fedora package is based on (ublue-os/packages style)',
+      description: 'Match the Fedora dist-git commit a rebuilt Fedora package is based on',
       managerFilePatterns: [
         '/^[^/.][^/]*/[^/]+/[^/]+\\.spec$/',
       ],
