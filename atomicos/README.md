@@ -27,5 +27,5 @@ copy Fedora's new files, re-add the local changes, set `Release:` to Fedora's re
 
 [Zeron](https://github.com/zeronsh/zeron) release tarballs repackaged as is (no source build), installed to
 `/usr/lib64/zeron` with `/usr/bin/zeron`. Outside `~/.zeron/app` the app counts as unmanaged and does not update
-itself, so updates come from the package: Renovate bumps `Version:` from the GitHub releases, and the merge rebuilds it
-in COPR. `%changelog` stays empty, since Renovate only touches `Version:`.
+itself, so updates come from the package: Renovate bumps `Version:` from the GitHub releases and merges the PR once the
+mock build passes, and the merge rebuilds it in COPR. `%changelog` stays empty, since Renovate only touches `Version:`.

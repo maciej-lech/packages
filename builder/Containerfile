@@ -1,4 +1,4 @@
-FROM quay.io/fedora/fedora:45@sha256:fb43adac0dba253d719715aa2fe34f7067c2cc90e6d259066f48a50849f28d6f
+FROM registry.fedoraproject.org/fedora:45@sha256:fb43adac0dba253d719715aa2fe34f7067c2cc90e6d259066f48a50849f28d6f
 
 RUN dnf install -y copr-cli git mock rpkg rpmdevtools rpmlint && dnf clean all
 

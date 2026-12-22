@@ -71,8 +71,7 @@
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["digest", "pinDigest"],
       "labels": ["renovate", "automerge"],
-      // Override the global rebaseWhen: "never". Image manifests expire after 28 days on quay,
-      // so a branch left un-rebased rots into an unpullable pin instead of merely going stale
+      // Override the global rebaseWhen: "never", so automerge is not stuck on an outdated branch
       "rebaseWhen": "auto",
     },
     {
@@ -81,9 +80,16 @@
       "minimumReleaseAge": "3 days",
     },
     {
+      "description": "Auto-merge zeron releases once the mock build passes; the merge triggers the COPR build",
+      "automerge": true,
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": ["zeronsh/zeron"],
+      "labels": ["renovate", "automerge"],
+    },
+    {
       "description": "Fedora major version follows the COPR chroots; the next major tag is rawhide until release",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["quay.io/fedora/fedora"],
+      "matchPackageNames": ["registry.fedoraproject.org/fedora"],
       "matchUpdateTypes": ["major"],
       "enabled": false,
     },

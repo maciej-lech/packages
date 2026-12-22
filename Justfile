@@ -1,5 +1,5 @@
 export builder_image := env("BUILDER_IMAGE", "localhost/packages-builder:latest")
-fedora_image := env("FEDORA_IMAGE", "quay.io/fedora/fedora:45@sha256:fb43adac0dba253d719715aa2fe34f7067c2cc90e6d259066f48a50849f28d6f")
+fedora_image := env("FEDORA_IMAGE", "registry.fedoraproject.org/fedora:45@sha256:fb43adac0dba253d719715aa2fe34f7067c2cc90e6d259066f48a50849f28d6f")
 copr_owner := "maciej-lech"
 clone_url := "https://github.com/maciej-lech/packages.git"
 
@@ -34,14 +34,14 @@ build $spec *MOCK_ARGS: builder
         "$builder_image" \
         "$spec" {{ MOCK_ARGS }}
 
-# Register PKG (<project>/<name>) in COPR as an rpkg SCM package rebuilt by the webhook; needs ~/.config/copr
+# Register PKG (<project>/<name>) in COPR as an rpkg SCM package rebuilt by the webhook on pushes to master; needs ~/.config/copr
 copr-add pkg:
     #!/usr/bin/env bash
     set -euo pipefail
     pkg={{ pkg }}
     pkg=${pkg%/}
     name=${pkg##*/}
-    args=(--name "$name" --clone-url "{{ clone_url }}" --subdir "$pkg" --spec "$name.spec"
+    args=(--name "$name" --clone-url "{{ clone_url }}" --commit master --subdir "$pkg" --spec "$name.spec"
         --method rpkg --webhook-rebuild on "{{ copr_owner }}/${pkg%%/*}")
     podman run --rm --security-opt label=disable -v "$HOME/.config/copr:/root/.config/copr:ro" \
         "{{ fedora_image }}" bash -c 'dnf -y -q install copr-cli &&
