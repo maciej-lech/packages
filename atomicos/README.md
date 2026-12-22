@@ -23,6 +23,13 @@ Regenerate the patch with `git format-patch --no-signature v26.04..<branch>` and
 When Fedora's f45 branch moves, Renovate opens a PR (label `fedora-rebase`) bumping `fedora_commit`. On that branch,
 copy Fedora's new files, re-add the local changes, set `Release:` to Fedora's release plus `.1.atomicos`, then merge.
 
+## orca-ide
+
+[Orca](https://github.com/stablyai/orca) release RPM repackaged (no source build). Upstream installs to `/opt`, which the
+image replaces with a symlink to `/var`, so the bundle moves to `/usr/lib64/orca-ide`. The command is `orca-ide`;
+`/usr/bin/orca` is the GNOME screen reader. The bundle's `package-type` marker says `deb`, so on Fedora the app counts as
+externally managed and does not offer to install updates. Renovate bumps and merges it the same way as zeron.
+
 ## zeron
 
 [Zeron](https://github.com/zeronsh/zeron) release tarballs repackaged as is (no source build), installed to

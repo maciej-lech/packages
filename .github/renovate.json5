@@ -80,10 +80,10 @@
       "minimumReleaseAge": "3 days",
     },
     {
-      "description": "Auto-merge zeron releases once the mock build passes; the merge triggers the COPR build",
+      "description": "Auto-merge repackaged releases once the mock build passes; the merge triggers the COPR build",
       "automerge": true,
       "matchDatasources": ["github-releases"],
-      "matchPackageNames": ["zeronsh/zeron"],
+      "matchPackageNames": ["stablyai/orca", "zeronsh/zeron"],
       "labels": ["renovate", "automerge"],
     },
     {
