@@ -1,4 +1,4 @@
-FROM registry.fedoraproject.org/fedora:45@sha256:fb43adac0dba253d719715aa2fe34f7067c2cc90e6d259066f48a50849f28d6f
+FROM registry.fedoraproject.org/fedora:45@sha256:6cda55b92dd85975f68361e6be124ba5e2ff87264ddfebd778ef0bf07931db2b
 
 RUN dnf install -y copr-cli git mock rpkg rpmdevtools rpmlint && dnf clean all
 
