@@ -5,7 +5,7 @@
 
 Name:           zeron
 # renovate: datasource=github-releases depName=zeronsh/zeron extractVersion=^v(?<version>.+)$
-Version:        0.3.35
+Version:        0.3.37
 Release:        1%{?dist}
 Summary:        Local controller for coding agents
 
