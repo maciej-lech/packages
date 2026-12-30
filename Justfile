@@ -1,5 +1,5 @@
 export builder_image := env("BUILDER_IMAGE", "localhost/packages-builder:latest")
-fedora_image := env("FEDORA_IMAGE", "registry.fedoraproject.org/fedora:45@sha256:6c31b01881a9df4df772618565cce0d229b7093a120b4d16d6ad809d29a13553")
+fedora_image := env("FEDORA_IMAGE", "registry.fedoraproject.org/fedora:45@sha256:057c0e26676a9ce3e3ecea57357758139647878d2b4f76152988bd4d06362feb")
 copr_owner := "maciej-lech"
 clone_url := "https://github.com/maciej-lech/packages.git"
 
