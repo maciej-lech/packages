@@ -10,7 +10,7 @@
 
 Name:           orca-ide
 # renovate: datasource=github-releases depName=stablyai/orca extractVersion=^v(?<version>.+)$
-Version:        1.4.324
+Version:        1.4.326
 Release:        1%{?dist}
 Summary:        Next-gen IDE for parallel agentic development
 
